@@ -1,0 +1,27 @@
+{
+  "name": "cubelet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A quiet 3D cube scrambler that runs in the browser.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:single": "node build.mjs --single",
+    "start": "node build.mjs && node scripts/serve.mjs",
+    "test": "node --test tests/core.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.1",
+    "min2phase.js": "0.0.4",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "license": "UNLICENSED",
+  "author": "Shreyas Naik",
+  "homepage": "https://cubelet.apparentlyworks.com",
+  "engines": {
+    "node": ">=20"
+  }
+}
