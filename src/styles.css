@@ -1062,3 +1062,6 @@ button, input, a, .tok { touch-action: manipulation; -webkit-tap-highlight-color
 @media (max-width: 720px) {
   .timer.is-shown ~ .toast { top: calc(max(10px, env(safe-area-inset-top)) + 158px); }
 }
+
+/* Touch-only devices have no keyboard: hide the keyboard shortcuts button. */
+@media (hover: none) and (pointer: coarse) { #btn-help { display: none; } }
