@@ -15,6 +15,8 @@ import { isoSVG, netSVG, glyphSVG } from './ui/diagrams.js';
 import { store } from './settings.js';
 import { gallery, makePicture } from './gallery.js';
 import { newKey, normalizeKey, keyRandom, keyLength, keyLengthCode } from './keys.js';
+import { Ink } from './ui/ink.js';
+import { cubeArt, keyArt, notebookArt, stopwatchArt } from './ui/art.js';
 
 const $ = (s) => document.getElementById(s);
 const SPEEDS = [0.25, 0.33, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, Infinity];
@@ -295,8 +297,8 @@ export class App {
       }),
     );
     $('fthumb-wood').style.backgroundImage = `url(${WOOD_THUMB})`;
-    $('thumb-sunset').style.backgroundImage = `url(${WALLPAPERS.sunset.src})`;
-    $('thumb-zen').style.backgroundImage = `url(${WALLPAPERS.zen.src})`;
+    $('thumb-sunset').style.setProperty('--thumb', `url(${WALLPAPERS.sunset.src})`);
+    $('thumb-zen').style.setProperty('--thumb', `url(${WALLPAPERS.zen.src})`);
     onClick('btn-help', () => this.toggleHelp(true), null);
     onClick('btn-timer', () => this.toggleTimerVisible());
     onClick('btn-prev', () => this.step(-1), 'notch');
@@ -310,10 +312,10 @@ export class App {
     onClick('btn-clear-history', () => this.clearHistory(), null);
     document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => this.closePanel()));
     this.buildPanels();
-    document.querySelectorAll('.seg-btn').forEach((btn) =>
+    document.querySelectorAll('.seg-btn[data-filter]').forEach((btn) =>
       btn.addEventListener('click', () => {
         this.filter = btn.dataset.filter;
-        document.querySelectorAll('.seg-btn').forEach((other) => {
+        document.querySelectorAll('.seg-btn[data-filter]').forEach((other) => {
           other.classList.toggle('is-on', other === btn);
           other.setAttribute('aria-selected', other === btn);
         });
@@ -357,6 +359,11 @@ export class App {
     this.renderHistoryBadge(false);
     this.buildSoundUI();
     this.buildKeyUI();
+    $('art-key').innerHTML = keyArt();
+    $('timer-art').innerHTML = stopwatchArt();
+    this.ink = new Ink();
+    this.ink.setTheme(document.documentElement.dataset.theme);
+    this.ink.start();
   }
 
   // ---- Panels. One open at a time, over a scrim: bottom sheets on phones, side sheets on bigger screens.
@@ -535,6 +542,9 @@ export class App {
     let bar = document.querySelector('.topbar').getBoundingClientRect();
     let dock = $('dock').getBoundingClientRect();
     let side = matchMedia('(max-height: 540px) and (orientation: landscape)').matches;
+    let docked = !side && (w < 760 || h < 600);
+    $('dock').dataset.edge = docked ? 'top' : '';
+    document.querySelectorAll('.panel').forEach((p) => (p.dataset.edge = docked ? 'top' : ''));
     let safe;
     if (side) {
       // phone on its side: the console is a column on the right
@@ -586,7 +596,8 @@ export class App {
   applyTheme(theme, instant = false) {
     document.documentElement.dataset.theme = theme;
     this.stage.setTheme(theme, instant);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1d1e22' : '#f7f8fa');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#565343' : '#f7f5ee');
+    this.ink?.setTheme(theme);
     if ($('theme-seg')) this.syncSoundUI();
   }
   toggleTheme() {
@@ -774,11 +785,12 @@ export class App {
       const tile = document.createElement('button');
       const on = this.settings.scene === 'custom' && rec.id === this.currentPicture;
       tile.className = 'bg-thumb' + (on ? ' is-current' : '');
+      tile.dataset.sk = 'frame';
       tile.title = rec.name || 'Picture';
       tile.setAttribute('aria-label', `Show ${rec.name || 'picture'}`);
       const url = URL.createObjectURL(rec.thumb || rec.blob);
       this.thumbUrls.push(url);
-      tile.style.backgroundImage = `url(${url})`;
+      tile.style.setProperty('--thumb', `url(${url})`);
       tile.addEventListener('click', () => {
         this.sound.ui('press');
         this.showPicture(rec.id);
@@ -799,6 +811,7 @@ export class App {
     }
     const add = document.createElement('button');
     add.className = 'bg-add';
+    add.dataset.sk = 'box';
     add.title = 'Add pictures';
     add.setAttribute('aria-label', 'Add pictures');
     add.innerHTML = '<svg><use href="#i-plus"/></svg>';
@@ -956,6 +969,7 @@ export class App {
     $('btn-sound').checked = !!st.sound;
     $('def-scene').checked = !!st.defaultBg && st.defaultBg === this.currentSceneId();
     $('def-finish').checked = !!st.defaultFinish && st.defaultFinish === (st.finish || 'plastic');
+    document.querySelectorAll('.switch').forEach((sw) => sw.classList.toggle('is-on', sw.checked));
     const theme = document.documentElement.dataset.theme;
     document.querySelectorAll('#theme-seg [data-theme-opt]').forEach((btn) => {
       btn.classList.toggle('is-on', btn.dataset.themeOpt === theme);
@@ -1667,11 +1681,11 @@ export class App {
       // No sequence: the strip shows your own turns.
       if (!this.timeline.length) {
         tokens.className = 'tokens';
-        tokens.innerHTML = `<span class="empty">${
+        tokens.innerHTML = `<div class="empty"><span class="art">${(this.cubeArt ??= cubeArt())}</span><span>${
           this.settings.scene && this.settings.scene !== 'desk'
             ? 'Press Scramble for a new scramble, or drag a face of the cube to turn it.'
             : 'Press Scramble for a new scramble, or tap the cube to pick it up and turn it yourself.'
-        }</span>`;
+        }</span></div>`;
         this.tokEls = [];
         strip.classList.add('is-empty');
         return;
@@ -1938,8 +1952,8 @@ export class App {
       let items = MODES.filter((m) => m.group === group.id)
         .map((m) =>
           isPatterns
-            ? `<button class="pat" data-mode="${m.id}" title="${m.blurb}">${isoSVG(this.modePreview(m), 66)}<span>${m.name}</span></button>`
-            : `<button class="opt" data-mode="${m.id}">${isoSVG(this.modePreview(m), 48)}<span><span class="opt-name">${m.name}</span><span class="opt-blurb">${m.blurb}</span></span></button>`,
+            ? `<button class="pat" data-sk="pick" data-mode="${m.id}" title="${m.blurb}">${isoSVG(this.modePreview(m), 66)}<span>${m.name}</span></button>`
+            : `<button class="opt" data-sk="pick" data-mode="${m.id}">${isoSVG(this.modePreview(m), 48)}<span><span class="opt-name">${m.name}</span><span class="opt-blurb">${m.blurb}</span></span></button>`,
         )
         .join('');
       return `<section class="group"><h3>${group.name}</h3><p>${GROUP_BLURBS[group.id]}</p><div class="${isPatterns ? 'pats' : 'opts'}">${items}</div></section>`;
@@ -2023,8 +2037,8 @@ export class App {
     if (!items.length) {
       list.innerHTML =
         this.filter === 'fav'
-          ? '<p class="empty-list">No starred scrambles. Star one to keep it here, and it survives <strong>Clear unstarred</strong>.</p>'
-          : '<p class="empty-list">No scrambles yet. Press <strong>Scramble</strong> and every one you make lands here, with the time, so you can replay it later.</p>';
+          ? `<div class="empty-list"><div class="art">${notebookArt()}</div><p>No starred scrambles. Star one to keep it here, and it survives <strong>Clear unstarred</strong>.</p></div>`
+          : `<div class="empty-list"><div class="art">${notebookArt()}</div><p>No scrambles yet. Press <strong>Scramble</strong> and every one you make lands here, with the time, so you can replay it later.</p></div>`;
       return;
     }
     let dayOf = (at) => new Date(at).toDateString();
@@ -2056,7 +2070,7 @@ export class App {
       let key = h.key
         ? `<button class="key-chip-e" data-act="key" title="Copy key ${h.key}">key ${h.key}</button>`
         : '';
-      html.push(`<div class="entry${current ? ' is-current' : ''}" data-id="${h.id}" tabindex="0" role="button" aria-label="Replay scramble from ${time}">
+      html.push(`<div class="entry${current ? ' is-current' : ''}" data-sk="pick" data-id="${h.id}" tabindex="0" role="button" aria-label="Replay scramble from ${time}">
       <div class="entry-top"><span class="entry-time">${time}</span><span class="entry-mode">${mode.name}</span>${h.fav ? '<svg class="star-mark"><use href="#i-star"/></svg>' : ''}<span class="entry-count">${h.n} moves</span></div>
       <div class="entry-seq">${h.moves}</div>${key}
       <div class="entry-bottom"><span class="entry-times">${bestOf(h.id)}</span>

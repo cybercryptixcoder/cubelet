@@ -57,7 +57,7 @@
 <canvas id="scene" aria-label="A cube resting on a desk by a window. Tap it to pick it up; drag a face to turn it, drag the background to look around it."></canvas>
 
 <header class="topbar">
-  <div class="brand">
+  <div class="brand" data-sk="box">
     <span class="glyph" id="glyph" aria-hidden="true"></span>
     <div class="brand-text">
       <h1 class="wordmark">cubelet</h1>
@@ -65,26 +65,27 @@
     </div>
   </div>
   <nav class="topnav" aria-label="Tools">
-    <button class="tbtn" id="btn-timer" title="Timer (hold Space)" aria-label="Timer" aria-pressed="false"><svg><use href="#i-timer"/></svg><span class="tlabel">Timer</span></button>
-    <button class="tbtn" id="btn-history" title="History (H)" aria-label="History" aria-haspopup="dialog" aria-controls="drawer"><svg><use href="#i-history"/></svg><span class="tlabel">History</span><span class="badge" id="history-count"></span></button>
-    <button class="tbtn" id="btn-scene" title="Settings (G cycles scenes)" aria-label="Settings" aria-haspopup="dialog" aria-controls="scene-pop"><svg><use href="#i-settings"/></svg><span class="tlabel">Settings</span></button>
+    <button class="tbtn" data-sk="toggle" id="btn-timer" title="Timer (hold Space)" aria-label="Timer" aria-pressed="false"><svg><use href="#i-timer"/></svg><span class="tlabel">Timer</span></button>
+    <button class="tbtn" data-sk="toggle" id="btn-history" title="History (H)" aria-label="History" aria-haspopup="dialog" aria-controls="drawer"><svg><use href="#i-history"/></svg><span class="tlabel">History</span><span class="badge" id="history-count"></span></button>
+    <button class="tbtn" data-sk="toggle" id="btn-scene" title="Settings (G cycles scenes)" aria-label="Settings" aria-haspopup="dialog" aria-controls="scene-pop"><svg><use href="#i-settings"/></svg><span class="tlabel">Settings</span></button>
   </nav>
 </header>
 
-<main class="console" id="dock" aria-label="Scramble">
-  <section class="timer" id="timer" aria-live="off" aria-label="Timer">
+<main class="console" id="dock" aria-label="Scramble" data-sk="sheet">
+  <section class="timer" id="timer" aria-live="off" aria-label="Timer" data-sk="box">
+    <div class="timer-art" id="timer-art" aria-hidden="true"></div>
     <div class="timer-time" id="timer-time">0.00</div>
     <div class="timer-sub" id="timer-sub">Hold Space, let go to start</div>
   </section>
 
   <section class="strip" id="strip" aria-label="Current sequence">
     <div class="strip-head">
-      <button class="mode-btn" id="btn-mode" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" title="Scramble type (O)">
+      <button class="mode-btn" data-sk="toggle" id="btn-mode" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" title="Scramble type (O)">
         <span class="mode-iso" id="mode-iso" aria-hidden="true"></span>
         <span class="mode-text"><span class="mode-name" id="mode-name">Random state</span><span class="mode-sub" id="mode-sub">Scrambles</span></span>
         <svg class="chev"><use href="#i-chev"/></svg>
       </button>
-      <button class="key-chip" id="key-chip" aria-haspopup="dialog" aria-controls="key-pop" title="Share this scramble"><svg><use href="#i-key"/></svg><span>Key</span></button>
+      <button class="key-chip" data-sk="toggle" id="key-chip" aria-haspopup="dialog" aria-controls="key-pop" title="Share this scramble"><svg><use href="#i-key"/></svg><span>Key</span></button>
     </div>
     <div class="tokens" id="tokens"></div>
     <canvas class="print" id="print" aria-hidden="true"></canvas>
@@ -101,15 +102,15 @@
   </section>
 
   <div class="actions">
-    <button class="btn btn-icon" id="btn-reset" title="Reset to solved (Delete)" aria-label="Reset to solved"><svg><use href="#i-reset"/></svg></button>
-    <button class="btn btn-secondary" id="btn-solve">Solve</button>
-    <button class="btn btn-primary" id="btn-scramble">Scramble <kbd>Enter</kbd></button>
+    <button class="btn btn-icon" data-sk="box" id="btn-reset" title="Reset to solved (Delete)" aria-label="Reset to solved"><svg><use href="#i-reset"/></svg></button>
+    <button class="btn btn-secondary" data-sk="box" id="btn-solve">Solve</button>
+    <button class="btn btn-primary" data-sk="primary" id="btn-scramble">Scramble <kbd>Enter</kbd></button>
   </div>
 </main>
 
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 
-<section class="panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+<section class="panel" data-sk="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
   <div class="panel-head">
     <span class="grip" aria-hidden="true"></span>
     <h2 id="sheet-title">Scramble type</h2>
@@ -131,23 +132,23 @@
   </div>
 </section>
 
-<section class="panel" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1">
+<section class="panel" data-sk="sheet" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1">
   <div class="panel-head">
     <span class="grip" aria-hidden="true"></span>
     <h2 id="drawer-title">History</h2>
     <button class="ibtn" data-close="drawer" aria-label="Close history"><svg><use href="#i-close"/></svg></button>
   </div>
   <div class="panel-tools">
-    <div class="seg" role="tablist" aria-label="Filter history">
-      <button role="tab" class="seg-btn is-on" data-filter="all" aria-selected="true">All</button>
-      <button role="tab" class="seg-btn" data-filter="fav" aria-selected="false">Starred</button>
+    <div class="seg" data-sk="box" role="tablist" aria-label="Filter history">
+      <button role="tab" data-sk="toggle" class="seg-btn is-on" data-filter="all" aria-selected="true">All</button>
+      <button role="tab" data-sk="toggle" class="seg-btn" data-filter="fav" aria-selected="false">Starred</button>
     </div>
     <button class="text-btn" id="btn-clear-history">Clear unstarred</button>
   </div>
   <div class="panel-body" id="history-list"></div>
 </section>
 
-<section class="panel" id="scene-pop" role="dialog" aria-modal="true" aria-labelledby="scene-title" tabindex="-1">
+<section class="panel" data-sk="sheet" id="scene-pop" role="dialog" aria-modal="true" aria-labelledby="scene-title" tabindex="-1">
   <div class="panel-head">
     <span class="grip" aria-hidden="true"></span>
     <h2 id="scene-title">Settings</h2>
@@ -157,39 +158,39 @@
     <section class="group">
       <h3>Scene</h3>
       <div class="scene-grid">
-        <button class="scene-opt" data-scene="desk"><span class="thumb thumb-desk"></span><span class="scene-name">Desk by the window</span><span class="scene-note">3D room</span></button>
-        <button class="scene-opt" data-scene="sunset"><span class="thumb" id="thumb-sunset"></span><span class="scene-name">Sunset desk</span><span class="scene-note">Wallpaper</span></button>
-        <button class="scene-opt" data-scene="zen"><span class="thumb" id="thumb-zen"></span><span class="scene-name">Zen terrace</span><span class="scene-note">Wallpaper</span></button>
+        <button class="scene-opt" data-scene="desk"><span data-sk="frame" class="thumb thumb-desk"></span><span class="scene-name">Desk by the window</span><span class="scene-note">3D room</span></button>
+        <button class="scene-opt" data-scene="sunset"><span data-sk="frame" class="thumb" id="thumb-sunset"></span><span class="scene-name">Sunset desk</span><span class="scene-note">Wallpaper</span></button>
+        <button class="scene-opt" data-scene="zen"><span data-sk="frame" class="thumb" id="thumb-zen"></span><span class="scene-name">Zen terrace</span><span class="scene-note">Wallpaper</span></button>
       </div>
       <h4>Your pictures</h4>
       <p class="note">Pictures you add stay in this browser.</p>
       <div class="bg-gallery" id="bg-gallery"></div>
-      <label class="row"><span>Open with this scene</span><input type="checkbox" class="switch" id="def-scene"></label>
+      <label class="row"><span>Open with this scene</span><input type="checkbox" data-sk="toggle" class="switch" id="def-scene"></label>
     </section>
     <section class="group">
       <h3>Cube</h3>
       <div class="finish-row">
-        <button class="finish-opt" data-finish="plastic"><span class="fthumb fthumb-plastic"></span><span>Plastic</span></button>
-        <button class="finish-opt" data-finish="wood"><span class="fthumb" id="fthumb-wood"></span><span>Wood</span></button>
+        <button class="finish-opt" data-sk="toggle" data-finish="plastic"><span class="fthumb fthumb-plastic"></span><span>Plastic</span></button>
+        <button class="finish-opt" data-sk="toggle" data-finish="wood"><span class="fthumb" id="fthumb-wood"></span><span>Wood</span></button>
       </div>
-      <label class="row"><span>Open with this cube</span><input type="checkbox" class="switch" id="def-finish"></label>
+      <label class="row"><span>Open with this cube</span><input type="checkbox" data-sk="toggle" class="switch" id="def-finish"></label>
     </section>
     <section class="group">
       <h3>Sound</h3>
-      <label class="row"><span>Sound effects</span><input type="checkbox" class="switch" id="btn-sound"></label>
+      <label class="row"><span>Sound effects</span><input type="checkbox" data-sk="toggle" class="switch" id="btn-sound"></label>
       <label class="ctl">
         <span class="ctl-row"><span class="ctl-label">Effects volume</span><output id="sfx-vol-out">100%</output></span>
         <input type="range" id="sfx-vol" min="0" max="100" step="1" value="100" aria-label="Sound effects volume">
       </label>
       <h4>Music</h4>
       <div class="chips" id="snd-tracks" role="radiogroup" aria-label="Music">
-        <button class="chip snd-chip" data-track="off" role="radio">Off</button>
-        <button class="chip snd-chip" data-track="coffee" role="radio">Coffee shop</button>
-        <button class="chip snd-chip" data-track="milano" role="radio">Café Milano</button>
-        <button class="chip snd-chip" data-track="paris" role="radio">Café de Paris</button>
-        <button class="chip snd-chip" data-track="night" role="radio">Late night</button>
+        <button data-sk="toggle" class="chip snd-chip" data-track="off" role="radio">Off</button>
+        <button data-sk="toggle" class="chip snd-chip" data-track="coffee" role="radio">Coffee shop</button>
+        <button data-sk="toggle" class="chip snd-chip" data-track="milano" role="radio">Café Milano</button>
+        <button data-sk="toggle" class="chip snd-chip" data-track="paris" role="radio">Café de Paris</button>
+        <button data-sk="toggle" class="chip snd-chip" data-track="night" role="radio">Late night</button>
       </div>
-      <label class="row"><span>Rain outside</span><input type="checkbox" class="switch" id="snd-rain"></label>
+      <label class="row"><span>Rain outside</span><input type="checkbox" data-sk="toggle" class="switch" id="snd-rain"></label>
       <label class="ctl">
         <span class="ctl-row"><span class="ctl-label">Music and rain volume</span><output id="music-vol-out">80%</output></span>
         <input type="range" id="music-vol" min="0" max="100" step="1" value="80" aria-label="Music and rain volume">
@@ -197,9 +198,9 @@
     </section>
     <section class="group">
       <h3>Appearance</h3>
-      <div class="seg seg-wide" id="theme-seg" role="radiogroup" aria-label="Appearance">
-        <button class="seg-btn" data-theme-opt="light" role="radio">Day</button>
-        <button class="seg-btn" data-theme-opt="dark" role="radio">Night</button>
+      <div class="seg seg-wide" data-sk="box" id="theme-seg" role="radiogroup" aria-label="Appearance">
+        <button class="seg-btn" data-sk="toggle" data-theme-opt="light" role="radio">Day</button>
+        <button class="seg-btn" data-sk="toggle" data-theme-opt="dark" role="radio">Night</button>
       </div>
     </section>
     <section class="group">
@@ -209,26 +210,27 @@
   </div>
 </section>
 
-<section class="panel" id="key-pop" role="dialog" aria-modal="true" aria-labelledby="key-title" tabindex="-1">
+<section class="panel" data-sk="sheet" id="key-pop" role="dialog" aria-modal="true" aria-labelledby="key-title" tabindex="-1">
   <div class="panel-head">
     <span class="grip" aria-hidden="true"></span>
     <h2 id="key-title">Share this scramble</h2>
     <button class="ibtn" data-close="key-pop" aria-label="Close"><svg><use href="#i-close"/></svg></button>
   </div>
   <div class="panel-body">
+    <div class="art art-key" id="art-key" aria-hidden="true"></div>
     <section class="group">
       <div class="key-now" id="key-now">No key</div>
       <p class="note" id="key-hint">Send the key to a friend. The same key builds the same scramble on any device, even offline.</p>
       <div class="btn-row">
-        <button class="btn btn-secondary" id="btn-copy-key"><svg><use href="#i-copy"/></svg>Copy key</button>
-        <button class="btn btn-secondary" id="btn-share-link"><svg><use href="#i-link"/></svg>Copy link</button>
+        <button class="btn btn-secondary" data-sk="box" id="btn-copy-key"><svg><use href="#i-copy"/></svg>Copy key</button>
+        <button class="btn btn-secondary" data-sk="box" id="btn-share-link"><svg><use href="#i-link"/></svg>Copy link</button>
       </div>
     </section>
     <section class="group">
       <h3>Join a friend</h3>
       <div class="key-load">
-        <input id="key-input" maxlength="6" placeholder="Their key" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="A friend's scramble key">
-        <button class="btn btn-primary" id="btn-key-load">Load</button>
+        <input data-sk="field" id="key-input" maxlength="6" placeholder="Their key" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="A friend's scramble key">
+        <button class="btn btn-primary" data-sk="primary" id="btn-key-load">Load</button>
       </div>
     </section>
     <section class="group">
@@ -239,7 +241,7 @@
   </div>
 </section>
 
-<section class="panel" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
+<section class="panel" data-sk="sheet" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
   <div class="panel-head">
     <span class="grip" aria-hidden="true"></span>
     <h2 id="help-title">Keys and gestures</h2>
@@ -296,7 +298,7 @@
   </div>
 </section>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" data-sk="box"></div>
 <div class="zen-hint" id="zen-hint">Press V to bring the controls back</div>
 
 </body>

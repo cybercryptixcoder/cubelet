@@ -32,7 +32,7 @@ await build({
   ...common,
   entryPoints: [path.join(root, 'src/styles.css')],
   outfile: path.join(out, 'app.css'),
-  external: ['fonts/*'],
+  external: ['fonts/*', 'assets/*'],
 });
 
 fs.copyFileSync(path.join(root, 'src/index.html'), path.join(out, 'index.html'));
@@ -50,6 +50,7 @@ if (process.argv.includes('--single')) {
     /fonts\/bricolage-grotesque\.woff2/g,
     dataUri(path.join(out, 'fonts/bricolage-grotesque.woff2'), 'font/woff2'),
   );
+  css = css.replace(/assets\/[a-z0-9/_-]+\.(jpg|webp|png)/g, (p) => dataUri(path.join(out, p), types[path.extname(p)]));
   let js = fs.readFileSync(path.join(out, 'app.js'), 'utf8');
   js = js.replace(/assets\/[a-z0-9/_-]+\.(jpg|webp|png)/g, (p) => dataUri(path.join(out, p), types[path.extname(p)]));
   let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');

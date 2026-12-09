@@ -45,8 +45,10 @@ npm test           # cube model, scrambles, padding and keys
 
 Plain JavaScript modules bundled with [esbuild](https://esbuild.github.io), rendered with
 [three.js](https://threejs.org), solved with [min2phase.js](https://github.com/cs0x7f/min2phase.js).
+The interface is drawn by hand at runtime with [Rough.js](https://roughjs.com): every outline and icon
+is a pen stroke on a paper texture.
 The desk scene is procedural (its textures are painted on canvases at load) and every sound is
-synthesised in the browser, so the only downloaded assets are the two wallpapers and the wood maps.
+synthesised in the browser, so the only downloaded assets are the two wallpapers, the wood maps and two small paper tiles.
 
 ```
 src/
