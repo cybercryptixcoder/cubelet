@@ -220,7 +220,7 @@ export class App {
     addEventListener('resize', () => this.layout());
     let observer = new ResizeObserver(() => this.layout());
     observer.observe($('dock'));
-    observer.observe($('strip'));
+    observer.observe(document.querySelector('.topbar'));
     this.stage.frameHooks.push((dt, time) => this.frame(dt, time));
     this.refresh();
     this.renderStrip();
@@ -257,14 +257,34 @@ export class App {
     onClick('btn-reset', () => this.resetCube());
     onClick('btn-mode', () => this.toggleSheet(), null);
     onClick('btn-history', () => this.toggleDrawer(), null);
-    onClick('btn-theme', () => this.toggleTheme(), null);
-    onClick('btn-sound', () => this.toggleSound(), null);
-    onClick('btn-music', () => this.toggleMusic(), null);
     onClick('btn-scene', () => this.toggleScenePop(), null);
+    $('btn-sound').addEventListener('change', () => this.toggleSound($('btn-sound').checked));
+    document.querySelectorAll('#theme-seg [data-theme-opt]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const theme = btn.dataset.themeOpt;
+        if (theme === document.documentElement.dataset.theme) return;
+        this.sound.ui('notch');
+        this.settings.theme = theme;
+        this.applyTheme(theme);
+        this.sound.theme(theme === 'dark');
+        this.save();
+      }),
+    );
+    // "Open with this scene / cube": remember the current one as the default.
+    $('def-scene').addEventListener('change', () => {
+      const id = this.currentSceneId();
+      this.settings.defaultBg = $('def-scene').checked ? id : null;
+      this.sound.ui('notch');
+      this.save();
+    });
+    $('def-finish').addEventListener('change', () => {
+      this.settings.defaultFinish = $('def-finish').checked ? this.settings.finish || 'plastic' : null;
+      this.sound.ui('notch');
+      this.save();
+    });
     document.querySelectorAll('#scene-pop [data-scene]').forEach((el) =>
       el.addEventListener('click', () => {
         this.sound.ui('press');
-        this.toggleScenePop(false);
         this.applyScene(el.dataset.scene);
       }),
     );
@@ -277,37 +297,19 @@ export class App {
     $('fthumb-wood').style.backgroundImage = `url(${WOOD_THUMB})`;
     $('thumb-sunset').style.backgroundImage = `url(${WALLPAPERS.sunset.src})`;
     $('thumb-zen').style.backgroundImage = `url(${WALLPAPERS.zen.src})`;
-    // Popovers close on a tap anywhere else.
-    addEventListener('pointerdown', (ev) => {
-      let pop = $('scene-pop');
-      if (pop.classList.contains('is-open') && !pop.contains(ev.target) && !$('btn-scene').contains(ev.target)) {
-        this.toggleScenePop(false);
-      }
-    });
-    onClick('btn-help', () => this.toggleHelp(), null);
+    onClick('btn-help', () => this.toggleHelp(true), null);
     onClick('btn-timer', () => this.toggleTimerVisible());
     onClick('btn-prev', () => this.step(-1), 'notch');
     onClick('btn-next', () => this.step(1), 'notch');
     onClick('btn-play', () => this.playPause());
     onClick('btn-copy', () => this.copyScramble());
-    onClick('btn-link', () => this.copyLink());
     onClick('net', () => $('net').classList.toggle('is-big'), null);
+    addEventListener('pointerdown', (ev) => {
+      if ($('net').classList.contains('is-big') && !$('net').contains(ev.target)) $('net').classList.remove('is-big');
+    });
     onClick('btn-clear-history', () => this.clearHistory(), null);
-    document.querySelectorAll('[data-close]').forEach((el) =>
-      el.addEventListener('click', () => {
-        let close = el.dataset.close;
-        if (close === 'sheet') {
-          this.toggleSheet(false);
-        }
-        if (close === 'drawer') {
-          this.toggleDrawer(false);
-        }
-        if (close === 'help') {
-          this.toggleHelp(false);
-        }
-      }),
-    );
-    $('help').addEventListener('click', (ev) => ev.target === $('help') && this.toggleHelp(false));
+    document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => this.closePanel()));
+    this.buildPanels();
     document.querySelectorAll('.seg-btn').forEach((btn) =>
       btn.addEventListener('click', () => {
         this.filter = btn.dataset.filter;
@@ -319,12 +321,6 @@ export class App {
         this.renderHistory();
       }),
     );
-    addEventListener('pointerdown', (ev) => {
-      let sheet = $('sheet');
-      if (sheet.classList.contains('is-open') && !sheet.contains(ev.target) && !$('btn-mode').contains(ev.target)) {
-        this.toggleSheet(false);
-      }
-    });
     let speed = $('speed');
     let length = $('length');
     speed.max = SPEEDS.length - 1;
@@ -359,10 +355,110 @@ export class App {
     timerEl.addEventListener('pointerup', () => this.timerUp());
     this.renderSliders();
     this.renderHistoryBadge(false);
-    this.renderMusicBtn();
     this.buildSoundUI();
     this.buildKeyUI();
-    this.buildStars();
+  }
+
+  // ---- Panels. One open at a time, over a scrim: bottom sheets on phones, side sheets on bigger screens.
+  // They close with the close button, the scrim, Escape, the phone's Back gesture, or a drag down.
+  buildPanels() {
+    $('scrim').addEventListener('click', () => this.closePanel());
+    addEventListener('popstate', () => {
+      if (this.backPending) {
+        // the Back we asked for when a panel closed; open whatever was asked for meanwhile
+        this.backPending = false;
+        const next = this.queuedPanel;
+        this.queuedPanel = null;
+        if (next) this.openPanel(next);
+        return;
+      }
+      if (this.openPanelId) this.closePanel({ fromHistory: true });
+    });
+    for (const panel of document.querySelectorAll('.panel')) {
+      const head = panel.querySelector('.panel-head');
+      let drag = null;
+      head.addEventListener('pointerdown', (ev) => {
+        if (!matchMedia('(max-width: 759px), (max-height: 599px)').matches) return;
+        if (matchMedia('(max-height: 540px) and (orientation: landscape)').matches) return;
+        if (ev.target.closest('button')) return;
+        drag = { y: ev.clientY, t: performance.now(), dy: 0 };
+        head.setPointerCapture?.(ev.pointerId);
+        panel.classList.add('is-dragging');
+      });
+      head.addEventListener('pointermove', (ev) => {
+        if (!drag) return;
+        drag.dy = Math.max(0, ev.clientY - drag.y);
+        panel.style.transform = `translateY(${drag.dy}px)`;
+      });
+      const end = () => {
+        if (!drag) return;
+        const speed = drag.dy / Math.max(1, performance.now() - drag.t);
+        panel.classList.remove('is-dragging');
+        panel.style.transform = '';
+        if (drag.dy > 110 || (drag.dy > 30 && speed > 0.6)) this.closePanel();
+        drag = null;
+      };
+      head.addEventListener('pointerup', end);
+      head.addEventListener('pointercancel', end);
+    }
+  }
+
+  openPanel(id) {
+    if (this.openPanelId === id) return;
+    if (this.backPending) {
+      this.queuedPanel = id;
+      return;
+    }
+    const wasOpen = !!this.openPanelId;
+    if (wasOpen) this.closePanel({ quiet: true, keepHistory: true });
+    const panel = $(id);
+    this.panelReturn = document.activeElement;
+    panel.classList.add('is-open');
+    document.body.classList.add('has-panel');
+    this.openPanelId = id;
+    if (!wasOpen) history.pushState({ panel: id }, '');
+    else history.replaceState({ panel: id }, '');
+    this.syncPanelButtons();
+    this.sound.ui('open');
+    // focus the panel itself, so the keyboard lands inside it without popping a phone keyboard
+    requestAnimationFrame(() => panel.focus({ preventScroll: true }));
+  }
+
+  closePanel({ quiet = false, fromHistory = false, keepHistory = false } = {}) {
+    const id = this.openPanelId;
+    if (!id) return;
+    $(id).classList.remove('is-open');
+    this.openPanelId = null;
+    if (!keepHistory) {
+      document.body.classList.remove('has-panel');
+      if (!fromHistory && history.state?.panel) {
+        this.backPending = true;
+        history.back();
+      }
+      if (this.panelReturn?.focus && document.contains(this.panelReturn)) this.panelReturn.focus({ preventScroll: true });
+    }
+    this.syncPanelButtons();
+    if (!quiet) this.sound.ui('close');
+  }
+
+  syncPanelButtons() {
+    const id = this.openPanelId;
+    for (const [btn, panel] of [
+      ['btn-mode', 'sheet'],
+      ['btn-history', 'drawer'],
+      ['btn-scene', 'scene-pop'],
+      ['key-chip', 'key-pop'],
+    ]) {
+      $(btn).classList.toggle('is-on', id === panel);
+      $(btn).setAttribute('aria-expanded', id === panel);
+    }
+  }
+
+  togglePanel(id, open) {
+    const want = open ?? this.openPanelId !== id;
+    if (want) this.openPanel(id);
+    else if (this.openPanelId === id) this.closePanel();
+    return want;
   }
 
   // The Sound section of the scene panel: a track (or Off), rain, and the two volumes.
@@ -393,18 +489,11 @@ export class App {
 
   // The key panel: show and copy the current key, load a friend's, and see the times on it.
   buildKeyUI() {
-    const btn = $('btn-key');
-    const pop = $('key-pop');
-    btn.addEventListener('click', () => this.toggleKeyPop());
-    addEventListener('pointerdown', (ev) => {
-      if (pop.classList.contains('is-open') && !pop.contains(ev.target) && !btn.contains(ev.target))
-        this.toggleKeyPop(false);
+    $('key-chip').addEventListener('click', () => this.toggleKeyPop());
+    $('btn-copy-key').addEventListener('click', async () => {
+      if (this.key && (await copyText(this.key))) this.toast(`Key ${this.key} copied. Send it to a friend`);
     });
-    const copyKey = async (text) => {
-      if (this.key && (await copyText(this.key))) this.toast(text);
-    };
-    $('btn-copy-key').addEventListener('click', () => copyKey(`Key ${this.key} copied. Send it to a friend`));
-    $('key-chip').addEventListener('click', () => copyKey(`Key ${this.key} copied`));
+    $('btn-share-link').addEventListener('click', () => this.copyLink());
     const input = $('key-input');
     const load = () => {
       if (this.enterKey(input.value)) {
@@ -434,53 +523,7 @@ export class App {
   }
 
   toggleKeyPop(open) {
-    const pop = $('key-pop');
-    const want = open ?? !pop.classList.contains('is-open');
-    if (want === pop.classList.contains('is-open')) return;
-    if (want) this.toggleScenePop(false);
-    pop.classList.toggle('is-open', want);
-    $('btn-key').classList.toggle('is-on', want);
-    this.sound.ui(want ? 'open' : 'close');
-    if (want) this.renderKeyPanel();
-  }
-
-  // A star on each scene and finish (and on each picture) marks the one to open with.
-  buildStars() {
-    const star = (el, title, onToggle) => {
-      const s = document.createElement('span');
-      s.className = 'so-star';
-      s.title = title;
-      s.innerHTML = '<svg><use href="#i-star"/></svg>';
-      s.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        this.sound.ui('notch');
-        onToggle();
-        this.save();
-        this.syncSoundUI();
-        this.renderGallery(true);
-      });
-      el.appendChild(s);
-    };
-    document.querySelectorAll('#scene-pop [data-scene]').forEach((el) =>
-      star(el, 'Open with this scene', () => {
-        const id = el.dataset.scene;
-        this.settings.defaultBg = this.settings.defaultBg === id ? null : id;
-        this.toast(this.settings.defaultBg ? 'This scene will open with cubelet' : 'Default scene cleared');
-      }),
-    );
-    document.querySelectorAll('#scene-pop [data-finish]').forEach((el) =>
-      star(el, 'Open with this cube', () => {
-        const id = el.dataset.finish;
-        this.settings.defaultFinish = this.settings.defaultFinish === id ? null : id;
-        this.toast(
-          !this.settings.defaultFinish
-            ? 'Default cube cleared'
-            : id === 'wood'
-              ? 'The wooden cube will open by default'
-              : 'The plastic cube will open by default',
-        );
-      }),
-    );
+    if (this.togglePanel('key-pop', open)) this.renderKeyPanel();
   }
 
   save() {
@@ -489,26 +532,23 @@ export class App {
   layout() {
     let w = innerWidth;
     let h = innerHeight;
-    let dockTop = $('dock').getBoundingClientRect().top || h - 100;
-    let narrow = w <= 860;
-    let compact = w <= 720 || h <= 500;
-    let top = (w <= 720 ? 70 : 92) + (this.timer.shown ? (w <= 720 ? 78 : 58) : 0);
-    let bottom = h - dockTop + (narrow ? 128 : 118);
-    if (compact) {
-      if (h <= 500) {
-        top = 50 + (this.timer.shown ? 52 : 0);
-      }
-      let strip = $('strip').getBoundingClientRect();
-      bottom = h - Math.min(dockTop, strip.height > 0 ? strip.top : dockTop) + 10;
+    let bar = document.querySelector('.topbar').getBoundingClientRect();
+    let dock = $('dock').getBoundingClientRect();
+    let side = matchMedia('(max-height: 540px) and (orientation: landscape)').matches;
+    let safe;
+    if (side) {
+      // phone on its side: the console is a column on the right
+      safe = { top: Math.max(0, bar.bottom - 20), bottom: 0, left: 0, right: w - dock.left, bias: 1 };
+    } else {
+      let phone = w < 760 || h < 600;
+      safe = { top: bar.bottom + (phone ? 4 : 8), bottom: h - dock.top + (phone ? 6 : 12), left: 0, right: 0, bias: phone ? 1 : 0.8 };
     }
-    let safe = { top, bottom, bias: compact ? 1 : 0.55 };
     if (this.lastSize && this.lastSize[0] === w && this.lastSize[1] === h) {
       this.stage.setSafe(safe);
     } else {
       this.stage.resize(w, h, safe);
     }
     this.lastSize = [w, h];
-    document.documentElement.style.setProperty('--cube-y', `${this.stage.layout.cy}px`);
   }
   intro() {
     setTimeout(() => document.body.classList.remove('intro'), 60);
@@ -546,10 +586,8 @@ export class App {
   applyTheme(theme, instant = false) {
     document.documentElement.dataset.theme = theme;
     this.stage.setTheme(theme, instant);
-    $('btn-theme')
-      .querySelector('use')
-      .setAttribute('href', theme === 'dark' ? '#i-sun' : '#i-moon');
-    $('btn-theme').title = theme === 'dark' ? 'Light mode (T)' : 'Dark mode (T)';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1d1e22' : '#f7f8fa');
+    if ($('theme-seg')) this.syncSoundUI();
   }
   toggleTheme() {
     let theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -558,30 +596,18 @@ export class App {
     this.sound.theme(theme === 'dark');
     this.save();
   }
-  toggleSound() {
-    this.settings.sound = !this.settings.sound;
+  toggleSound(on) {
+    this.settings.sound = on ?? !this.settings.sound;
     this.sound.setEnabled(this.settings.sound);
-    $('btn-sound')
-      .querySelector('use')
-      .setAttribute('href', this.settings.sound ? '#i-sound' : '#i-mute');
+    $('btn-sound').checked = this.settings.sound;
     if (this.settings.sound) {
       this.sound.ui('open');
     }
-    this.toast(this.settings.sound ? 'Sound on' : 'Sound off');
+    this.toast(this.settings.sound ? 'Sound effects on' : 'Sound effects off');
     this.save();
   }
   toggleScenePop(open) {
-    let pop = $('scene-pop');
-    let want = open ?? !pop.classList.contains('is-open');
-    if (want !== pop.classList.contains('is-open')) {
-      pop.classList.toggle('is-open', want);
-      $('btn-scene').classList.toggle('is-on', want);
-      if (want) {
-        this.toggleKeyPop(false);
-        this.renderScenePop();
-      }
-      this.sound.ui(want ? 'open' : 'close');
-    }
+    if (this.togglePanel('scene-pop', open)) this.renderScenePop();
   }
   renderScenePop() {
     const scene = this.settings.scene || 'desk';
@@ -593,6 +619,12 @@ export class App {
       .forEach((el) => el.classList.toggle('is-on', el.dataset.finish === (this.settings.finish || 'plastic')));
     this.syncSoundUI();
     this.renderGallery();
+  }
+
+  // The scene on show, as stored in settings.defaultBg: a scene id, or "custom:<picture id>".
+  currentSceneId() {
+    const scene = this.settings.scene || 'desk';
+    return scene === 'custom' && this.currentPicture ? 'custom:' + this.currentPicture : scene;
   }
   applyFinish(finish, quiet = false) {
     this.settings.finish = finish;
@@ -743,6 +775,7 @@ export class App {
       const on = this.settings.scene === 'custom' && rec.id === this.currentPicture;
       tile.className = 'bg-thumb' + (on ? ' is-current' : '');
       tile.title = rec.name || 'Picture';
+      tile.setAttribute('aria-label', `Show ${rec.name || 'picture'}`);
       const url = URL.createObjectURL(rec.thumb || rec.blob);
       this.thumbUrls.push(url);
       tile.style.backgroundImage = `url(${url})`;
@@ -750,37 +783,25 @@ export class App {
         this.sound.ui('press');
         this.showPicture(rec.id);
       });
-      const star = document.createElement('span');
-      const starred = this.settings.defaultBg === 'custom:' + rec.id;
-      star.className = 'bg-star' + (starred ? ' is-on' : '');
-      star.title = 'Open with this picture';
-      star.innerHTML = '<svg><use href="#i-star"/></svg>';
-      star.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        this.sound.ui('notch');
-        this.settings.defaultBg = starred ? null : 'custom:' + rec.id;
-        this.save();
-        this.toast(starred ? 'Default picture cleared' : 'This picture will open with cubelet');
-        this.syncSoundUI();
-        this.renderGallery(true);
-      });
       const del = document.createElement('span');
       del.className = 'bg-del';
       del.title = 'Remove';
+      del.setAttribute('role', 'button');
+      del.setAttribute('aria-label', 'Remove this picture');
       del.innerHTML = '<svg><use href="#i-close"/></svg>';
       del.addEventListener('click', (ev) => {
         ev.stopPropagation();
         this.sound.ui('notch');
         this.removePicture(rec.id);
       });
-      tile.append(star, del);
+      tile.append(del);
       box.appendChild(tile);
     }
     const add = document.createElement('button');
     add.className = 'bg-add';
     add.title = 'Add pictures';
     add.setAttribute('aria-label', 'Add pictures');
-    add.textContent = '+';
+    add.innerHTML = '<svg><use href="#i-plus"/></svg>';
     add.addEventListener('click', () => {
       this.sound.ui('press');
       this.pickWallpaper();
@@ -898,7 +919,6 @@ export class App {
     } else {
       this.ambient.stop();
     }
-    this.renderMusicBtn();
     this.syncSoundUI();
     this.toast(want ? `Music: ${TRACKS[this.ambient.track].name}` : 'Music off');
     this.save();
@@ -933,17 +953,15 @@ export class App {
       $(id).style.setProperty('--p', `${pct}%`);
       $(id + '-out').textContent = `${pct}%`;
     }
-    document.querySelectorAll('#scene-pop [data-scene]').forEach((el) => {
-      el.querySelector('.so-star')?.classList.toggle('is-on', st.defaultBg === el.dataset.scene);
+    $('btn-sound').checked = !!st.sound;
+    $('def-scene').checked = !!st.defaultBg && st.defaultBg === this.currentSceneId();
+    $('def-finish').checked = !!st.defaultFinish && st.defaultFinish === (st.finish || 'plastic');
+    const theme = document.documentElement.dataset.theme;
+    document.querySelectorAll('#theme-seg [data-theme-opt]').forEach((btn) => {
+      btn.classList.toggle('is-on', btn.dataset.themeOpt === theme);
+      btn.setAttribute('aria-checked', btn.dataset.themeOpt === theme);
     });
-    document.querySelectorAll('#scene-pop [data-finish]').forEach((el) => {
-      el.querySelector('.so-star')?.classList.toggle('is-on', st.defaultFinish === el.dataset.finish);
-    });
-  }
-  renderMusicBtn() {
-    let btn = $('btn-music');
-    btn.querySelector('use').setAttribute('href', this.settings.music ? '#i-music' : '#i-music-off');
-    btn.classList.toggle('is-on', !!this.settings.music);
+    document.querySelectorAll('#snd-tracks .snd-chip').forEach((chip) => chip.setAttribute('aria-checked', chip.classList.contains('is-on')));
   }
   activity() {
     this.lastActivity = performance.now();
@@ -1345,16 +1363,22 @@ export class App {
 
   renderKeyPanel() {
     const key = this.key;
-    $('key-now').textContent = key || '\u2014';
+    const now = $('key-now');
+    now.textContent = key || 'No key for this scramble';
+    now.classList.toggle('is-empty', !key);
+    $('key-hint').textContent = key
+      ? 'Send the key to a friend. The same key builds the same scramble on any device, even offline.'
+      : 'Random-state scrambles come with a key. Choose Random state and press Scramble to get one.';
     $('btn-copy-key').disabled = !key;
+    $('btn-share-link').disabled = !(this.seq && this.seq.moves.length);
     const scores = key ? this.times.filter((t) => t.key === key) : [];
     const box = $('key-scores');
     if (!scores.length) {
-      box.innerHTML = `<span class="empty-scores">${
+      box.innerHTML = `<p class="empty-scores">${
         key
-          ? 'No times on this key yet. Hold Space, solve, and your time lands here.'
-          : 'Scramble in Random state to get a key, or load a friend\u2019s.'
-      }</span>`;
+          ? 'No times on this key yet. Turn on the timer, solve, and your time shows up here.'
+          : 'Load a friend\u2019s key to solve the same scramble they did.'
+      }</p>`;
     } else {
       const best = Math.min(...scores.map((t) => t.ms));
       box.innerHTML = scores
@@ -1362,8 +1386,9 @@ export class App {
         .reverse()
         .map((t) => {
           const when = new Date(t.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          const turns = t.mv ? ` \u00b7 ${t.mv} turns` : '';
-          return `<span class="score"><span>${when}${turns}</span><b>${formatTime(t.ms)}${t.ms === best ? ' \u00b7 best' : ''}</b></span>`;
+          const turns = t.mv ? `, ${t.mv} turns` : '';
+          const mark = t.ms === best ? '<span class="best">Best</span>' : '';
+          return `<div class="score"><span>${when}${turns}</span><span><b>${formatTime(t.ms)}</b>${mark}</span></div>`;
         })
         .join('');
     }
@@ -1642,7 +1667,11 @@ export class App {
       // No sequence: the strip shows your own turns.
       if (!this.timeline.length) {
         tokens.className = 'tokens';
-        tokens.innerHTML = `<span class="empty">${this.settings.scene && this.settings.scene !== 'desk' ? 'Press Scramble, or grab a face and turn it.' : 'Tap the cube to wake it, or press Scramble.'}</span>`;
+        tokens.innerHTML = `<span class="empty">${
+          this.settings.scene && this.settings.scene !== 'desk'
+            ? 'Press Scramble for a new scramble, or drag a face of the cube to turn it.'
+            : 'Press Scramble for a new scramble, or tap the cube to pick it up and turn it yourself.'
+        }</span>`;
         this.tokEls = [];
         strip.classList.add('is-empty');
         return;
@@ -1710,8 +1739,10 @@ export class App {
     let hint = $('strip-hint');
     let playing = this.queue.some((c) => c.tag === 'seq' || c.tag === 'scrub');
     let chip = $('key-chip');
-    chip.hidden = !(this.key && seq && seq.kind === 'scramble');
-    if (!chip.hidden) chip.querySelector('span').textContent = this.key;
+    let keyed = !!(this.key && seq && seq.kind === 'scramble');
+    chip.classList.toggle('is-empty', !keyed);
+    chip.querySelector('span').textContent = keyed ? this.key : 'Key';
+    chip.setAttribute('aria-label', keyed ? `Scramble key ${this.key}. Share this scramble` : 'Share a scramble or join a friend');
     $('btn-play')
       .querySelector('use')
       .setAttribute(
@@ -1935,25 +1966,14 @@ export class App {
       .forEach((i) => i.classList.toggle('is-on', i.dataset.mode === this.settings.mode));
   }
   toggleSheet(open) {
-    let sheet = $('sheet');
-    let want = open ?? !sheet.classList.contains('is-open');
+    const want = open ?? this.openPanelId !== 'sheet';
     if (want) {
       this.buildSheet();
       this.markSheet();
-      this.toggleDrawer(false, true);
     }
-    if (
-      want !== sheet.classList.contains('is-open') &&
-      (sheet.classList.toggle('is-open', want),
-      $('btn-mode').classList.toggle('is-on', want),
-      $('btn-mode').setAttribute('aria-expanded', want),
-      this.sound.ui(want ? 'open' : 'close'),
-      want)
-    ) {
-      let current = sheet.querySelector('.is-on');
-      if (current) {
-        current.scrollIntoView({ block: 'nearest' });
-      }
+    if (this.togglePanel('sheet', want)) {
+      const current = $('sheet').querySelector('#sheet-body .is-on');
+      if (current) requestAnimationFrame(() => current.scrollIntoView({ block: 'center' }));
     }
   }
   addHistory(mode, moves, key = null) {
@@ -1988,20 +2008,11 @@ export class App {
       badge.classList.add('pop');
     }
   }
-  toggleDrawer(open, quiet) {
-    let drawer = $('drawer');
-    let want = open ?? !drawer.classList.contains('is-open');
-    if (want !== drawer.classList.contains('is-open')) {
-      drawer.classList.toggle('is-open', want);
-      if (want) {
-        this.toggleSheet(false);
-        this.renderHistory();
-      }
-      $('btn-history').classList.toggle('is-on', want);
-      if (!quiet) {
-        this.sound.ui(want ? 'open' : 'close');
-      }
-    }
+  toggleDrawer(open) {
+    const want = open ?? this.openPanelId !== 'drawer';
+    if (want) this.openPanel('drawer');
+    else if (this.openPanelId === 'drawer') this.closePanel();
+    if (want) this.renderHistory();
   }
   renderHistory() {
     let list = $('history-list');
@@ -2074,7 +2085,7 @@ export class App {
           { kind: 'scramble', modeId: h.mode, entryId: h.id, key: h.key },
           { animate: act === 'replay' },
         );
-        if (innerWidth <= 720) this.toggleDrawer(false);
+        this.toggleDrawer(false);
       } else if (act === 'copy') {
         copyText(h.moves).then((ok) => this.toast(ok ? 'Copied scramble' : 'Copy is blocked here'));
       } else if (act === 'key') {
@@ -2123,12 +2134,7 @@ export class App {
     this.toast(`Cleared ${length} ${length === 1 ? 'scramble' : 'scrambles'}`);
   }
   toggleHelp(open) {
-    let help = $('help');
-    let want = open ?? !help.classList.contains('is-open');
-    if (want !== help.classList.contains('is-open')) {
-      help.classList.toggle('is-open', want);
-      this.sound.ui(want ? 'open' : 'close');
-    }
+    this.togglePanel('help', open);
   }
   toggleTimerVisible(show) {
     let want = show ?? !this.timer.shown;
@@ -2168,7 +2174,7 @@ export class App {
       this.timer.state = 'running';
       this.timer.start = performance.now();
       document.body.classList.add('timing');
-      $('timer-sub').textContent = 'Any key stops';
+      $('timer-sub').textContent = matchMedia('(pointer: coarse)').matches ? 'Tap anywhere to stop' : 'Any key stops';
     } else if (this.timer.state === 'arming') {
       clearTimeout(this.timer.hold);
       el.classList.remove('is-arming');
@@ -2236,6 +2242,13 @@ export class App {
       this.stopTimer();
       return;
     }
+    if (this.openPanelId) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        this.closePanel();
+      }
+      return;
+    }
     let onButton = ev.target && ev.target.tagName === 'BUTTON';
     let onRange = ev.target && ev.target.type === 'range';
     if (ev.code === 'Space') {
@@ -2249,21 +2262,6 @@ export class App {
       return;
     }
     if (ev.key === 'Escape') {
-      if ($('help').classList.contains('is-open')) {
-        return this.toggleHelp(false);
-      }
-      if ($('scene-pop').classList.contains('is-open')) {
-        return this.toggleScenePop(false);
-      }
-      if ($('key-pop').classList.contains('is-open')) {
-        return this.toggleKeyPop(false);
-      }
-      if ($('sheet').classList.contains('is-open')) {
-        return this.toggleSheet(false);
-      }
-      if ($('drawer').classList.contains('is-open')) {
-        return this.toggleDrawer(false);
-      }
       if (document.body.classList.contains('zen')) {
         return this.toggleZen();
       }

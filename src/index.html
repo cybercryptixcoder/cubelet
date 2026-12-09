@@ -2,11 +2,15 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>cubelet, a quiet cube scrambler</title>
 <meta name="description" content="A tactile 3D cube scrambler for 3×3 speedcubers: random-state and practice scrambles, patterns, a solver, a timer and scramble keys to share with friends.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#e9e4da">
+<meta name="theme-color" content="#f7f8fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="cubelet">
 <link rel="canonical" href="https://cubelet.apparentlyworks.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="cubelet">
@@ -20,6 +24,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app.css">
 <script defer src="app.js"></script>
 </head>
@@ -28,13 +33,9 @@
   <defs>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8"/><path d="M3.4 4.2v4h4"/><path d="M12 7.6V12l3 1.9"/></symbol>
     <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.4" r="7.4"/><path d="M12 13.4V9.6M9.6 2.8h4.8M18.4 6.3l1.3-1.3"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v1.9M12 19.3v1.9M5.5 5.5l1.3 1.3M17.2 17.2l1.3 1.3M2.8 12h1.9M19.3 12h1.9M5.5 18.5l1.3-1.3M17.2 6.8l1.3-1.3"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.6 14.6A8 8 0 0 1 9.4 4.4a8 8 0 1 0 10.2 10.2z"/></symbol>
-    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.6h3.4L12 5.8v12.4l-4.6-3.8H4z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M17.9 6.7a7.5 7.5 0 0 1 0 10.6"/></symbol>
-    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.6h3.4L12 5.8v12.4l-4.6-3.8H4z"/><path d="M16 9.6l4.8 4.8M20.8 9.6 16 14.4"/></symbol>
-    <symbol id="i-help" viewBox="0 0 24 24"><rect x="3.2" y="6" width="17.6" height="12" rx="3"/><path d="M7 10h.01M10.3 10h.01M13.6 10h.01M17 10h.01M8.2 14h7.6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.7 12a7.3 7.3 0 1 0 2.2-5.2"/><path d="M4.4 4.4v3.9h3.9"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7.5 14.5 12 10l4.5 4.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7.5 10 12 14.5 16.5 10"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="10.8" height="10.8" rx="2.6"/><path d="M15.4 8.4V6.2a1.6 1.6 0 0 0-1.6-1.6H6.2a1.6 1.6 0 0 0-1.6 1.6v7.6a1.6 1.6 0 0 0 1.6 1.6h2.2"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a3.9 3.9 0 0 0 5.5 0l2.9-2.9a3.9 3.9 0 0 0-5.5-5.5l-.9.9"/><path d="M13.8 10.2a3.9 3.9 0 0 0-5.5 0l-2.9 2.9a3.9 3.9 0 0 0 5.5 5.5l.9-.9"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.2 5.8v12.4a.6.6 0 0 0 .9.5l9.6-6.2a.6.6 0 0 0 0-1L9.1 5.3a.6.6 0 0 0-.9.5z" fill="currentColor" stroke="none"/></symbol>
@@ -46,208 +47,254 @@
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7.2h14M10 7.2V5.4h4v1.8M7 7.2l.9 11.6a1.4 1.4 0 0 0 1.4 1.2h5.4a1.4 1.4 0 0 0 1.4-1.2L17 7.2"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
-    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.6V6.3l10-2.1v11.3"/><circle cx="6.6" cy="17.6" r="2.4"/><circle cx="16.6" cy="15.5" r="2.4"/></symbol>
-    <symbol id="i-music-off" viewBox="0 0 24 24"><path d="M9 17.6V6.3l10-2.1v11.3"/><circle cx="6.6" cy="17.6" r="2.4"/><circle cx="16.6" cy="15.5" r="2.4"/><path d="M3.5 3.5l17 17"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.6"/><circle cx="9" cy="10" r="1.6"/><path d="M4.6 17.2l5-4.6 3.6 3.2 2.6-2.2 3.8 3.4"/></symbol>
-  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.4" cy="12" r="3.4"/><path d="M11.8 12h8M16.6 12v3M19.8 12v2.2"/></symbol>
-</defs>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.4" cy="12" r="3.4"/><path d="M11.8 12h8M16.6 12v3M19.8 12v2.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  </defs>
 </svg>
 
-
 <div class="veil" aria-hidden="true"></div>
-<canvas id="scene" aria-label="A cube resting on a desk by a window. Tap it to wake it; drag a face to turn it, drag the background to look around it."></canvas>
+<canvas id="scene" aria-label="A cube resting on a desk by a window. Tap it to pick it up; drag a face to turn it, drag the background to look around it."></canvas>
 
-<header class="top">
-  <div class="brand-col glass brand-card">
-    <div class="brand">
-      <span class="glyph" id="glyph"></span>
-      <span class="wordmark">cubelet</span>
+<header class="topbar">
+  <div class="brand">
+    <span class="glyph" id="glyph" aria-hidden="true"></span>
+    <div class="brand-text">
+      <h1 class="wordmark">cubelet</h1>
+      <p class="status" id="status" aria-live="polite">Solved</p>
     </div>
-    <p class="status" id="status" aria-live="polite">Solved</p>
-    <button class="net" id="net" title="Unfolded view. Click to enlarge." aria-label="Unfolded view of the cube"></button>
   </div>
-  <nav class="tools glass" aria-label="Tools">
-    <button class="icon-btn" id="btn-scene" title="Scene and cube (G)" aria-label="Choose the scene and the cube"><svg><use href="#i-image"/></svg></button>
-    <button class="icon-btn" id="btn-timer" title="Timer (hold Space)" aria-label="Show timer"><svg><use href="#i-timer"/></svg></button>
-    <button class="icon-btn" id="btn-history" title="History (H)" aria-label="History"><svg><use href="#i-history"/></svg><span class="badge" id="history-count"></span></button>
-    <button class="icon-btn" id="btn-key" title="Scramble keys" aria-label="Scramble keys"><svg><use href="#i-key"/></svg></button>
-    <button class="icon-btn" id="btn-music" title="Background music (K)" aria-label="Background music"><svg><use href="#i-music-off"/></svg></button>
-    <button class="icon-btn" id="btn-theme" title="Light or dark (T)" aria-label="Toggle theme"><svg><use href="#i-moon"/></svg></button>
-    <button class="icon-btn" id="btn-sound" title="Sound (A)" aria-label="Toggle sound"><svg><use href="#i-sound"/></svg></button>
-    <button class="icon-btn" id="btn-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg><use href="#i-help"/></svg></button>
+  <nav class="topnav" aria-label="Tools">
+    <button class="tbtn" id="btn-timer" title="Timer (hold Space)" aria-label="Timer" aria-pressed="false"><svg><use href="#i-timer"/></svg><span class="tlabel">Timer</span></button>
+    <button class="tbtn" id="btn-history" title="History (H)" aria-label="History" aria-haspopup="dialog" aria-controls="drawer"><svg><use href="#i-history"/></svg><span class="tlabel">History</span><span class="badge" id="history-count"></span></button>
+    <button class="tbtn" id="btn-scene" title="Settings (G cycles scenes)" aria-label="Settings" aria-haspopup="dialog" aria-controls="scene-pop"><svg><use href="#i-settings"/></svg><span class="tlabel">Settings</span></button>
   </nav>
 </header>
 
-<div class="scene-pop glass" id="scene-pop" role="dialog" aria-label="Scene, cube and sound">
-  <div class="pop-label">Scene</div>
-  <button class="scene-opt" data-scene="desk"><span class="thumb thumb-desk"></span><span class="scene-name">Desk by the window<small>Living 3D room</small></span></button>
-  <button class="scene-opt" data-scene="sunset"><span class="thumb" id="thumb-sunset"></span><span class="scene-name">Sunset desk<small>Wallpaper</small></span></button>
-  <button class="scene-opt" data-scene="zen"><span class="thumb" id="thumb-zen"></span><span class="scene-name">Zen terrace<small>Wallpaper</small></span></button>
-  <div class="pop-label">Your pictures</div>
-  <div class="bg-gallery" id="bg-gallery"></div>
-  <div class="pop-label">Cube</div>
-  <div class="finish-row">
-    <button class="finish-opt" data-finish="plastic"><span class="fthumb fthumb-plastic"></span><span>Plastic</span></button>
-    <button class="finish-opt" data-finish="wood"><span class="fthumb" id="fthumb-wood"></span><span>Wood</span></button>
-  </div>
-  <div class="pop-label">Sound</div>
-  <div class="snd-chips" id="snd-tracks">
-    <button class="snd-chip" data-track="off">Off</button>
-    <button class="snd-chip" data-track="coffee">Coffee shop</button>
-    <button class="snd-chip" data-track="milano">Café Milano</button>
-    <button class="snd-chip" data-track="paris">Café de Paris</button>
-    <button class="snd-chip" data-track="night">Late night</button>
-  </div>
-  <label class="snd-row"><input type="checkbox" id="snd-rain"><span>Rain outside<small>soft rain under the music</small></span></label>
-  <label class="ctl snd-vol">
-    <span class="ctl-row"><span class="ctl-label">Music</span><output id="music-vol-out">80%</output></span>
-    <input type="range" id="music-vol" min="0" max="100" step="1" value="80" aria-label="Music volume">
-  </label>
-  <label class="ctl snd-vol">
-    <span class="ctl-row"><span class="ctl-label">Effects</span><output id="sfx-vol-out">100%</output></span>
-    <input type="range" id="sfx-vol" min="0" max="100" step="1" value="100" aria-label="Sound effects volume">
-  </label>
-</div>
+<main class="console" id="dock" aria-label="Scramble">
+  <section class="timer" id="timer" aria-live="off" aria-label="Timer">
+    <div class="timer-time" id="timer-time">0.00</div>
+    <div class="timer-sub" id="timer-sub">Hold Space, let go to start</div>
+  </section>
 
-<div class="scene-pop key-pop glass" id="key-pop" role="dialog" aria-label="Scramble keys">
-  <div class="pop-label">Scramble key</div>
-  <div class="key-current"><span class="key-badge" id="key-now">—</span><button class="text-btn" id="btn-copy-key">Copy key</button></div>
-  <p class="key-hint">Every Random-state scramble has a short key. Send it to a friend: the same key builds the same scramble, even offline.</p>
-  <div class="pop-label">Join a friend</div>
-  <div class="key-load">
-    <input id="key-input" maxlength="6" placeholder="their key" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="A friend's scramble key">
-    <button class="text-btn" id="btn-key-load">Load</button>
-  </div>
-  <div class="pop-label">Times on this key</div>
-  <div class="key-scores" id="key-scores"></div>
-  <button class="text-btn" id="btn-copy-result" hidden>Copy my result</button>
-</div>
-
-<div class="timer glass" id="timer" aria-live="off">
-  <div class="timer-time" id="timer-time">0.00</div>
-  <div class="timer-sub" id="timer-sub">Hold Space, let go to start</div>
-</div>
-
-<section class="strip glass" id="strip" aria-label="Current sequence">
-  <div class="tokens" id="tokens"></div>
-  <canvas class="print" id="print" aria-hidden="true"></canvas>
-  <div class="strip-meta" id="strip-meta">
-    <span class="strip-info" id="strip-info"></span>
-    <span class="strip-hint" id="strip-hint"></span>
-    <button class="key-chip" id="key-chip" hidden title="Copy the scramble key" aria-label="Copy the scramble key"><svg><use href="#i-key"/></svg><span></span></button>
-    <div class="strip-actions">
-      <button class="mini-btn" id="btn-prev" title="Step back (←)" aria-label="Step back"><svg><use href="#i-prev"/></svg></button>
-      <button class="mini-btn" id="btn-play" title="Play (P)" aria-label="Play"><svg><use href="#i-play"/></svg></button>
-      <button class="mini-btn" id="btn-next" title="Step forward (→)" aria-label="Step forward"><svg><use href="#i-next"/></svg></button>
-      <span class="mini-sep"></span>
-      <button class="mini-btn" id="btn-copy" title="Copy scramble (C)" aria-label="Copy scramble"><svg><use href="#i-copy"/></svg></button>
-      <button class="mini-btn" id="btn-link" title="Copy a link to this scramble" aria-label="Copy link"><svg><use href="#i-link"/></svg></button>
+  <section class="strip" id="strip" aria-label="Current sequence">
+    <div class="strip-head">
+      <button class="mode-btn" id="btn-mode" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" title="Scramble type (O)">
+        <span class="mode-iso" id="mode-iso" aria-hidden="true"></span>
+        <span class="mode-text"><span class="mode-name" id="mode-name">Random state</span><span class="mode-sub" id="mode-sub">Scrambles</span></span>
+        <svg class="chev"><use href="#i-chev"/></svg>
+      </button>
+      <button class="key-chip" id="key-chip" aria-haspopup="dialog" aria-controls="key-pop" title="Share this scramble"><svg><use href="#i-key"/></svg><span>Key</span></button>
     </div>
+    <div class="tokens" id="tokens"></div>
+    <canvas class="print" id="print" aria-hidden="true"></canvas>
+    <p class="strip-text"><span class="strip-info" id="strip-info"></span><span class="strip-hint" id="strip-hint"></span></p>
+    <div class="strip-foot">
+      <button class="net" id="net" title="Unfolded view of the cube. Tap to enlarge." aria-label="Unfolded view of the cube"></button>
+      <div class="transport">
+        <button class="ibtn" id="btn-prev" title="Step back (←)" aria-label="Step back"><svg><use href="#i-prev"/></svg></button>
+        <button class="ibtn" id="btn-play" title="Play (P)" aria-label="Play"><svg><use href="#i-play"/></svg></button>
+        <button class="ibtn" id="btn-next" title="Step forward (→)" aria-label="Step forward"><svg><use href="#i-next"/></svg></button>
+        <button class="ibtn" id="btn-copy" title="Copy scramble (C)" aria-label="Copy scramble"><svg><use href="#i-copy"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn btn-icon" id="btn-reset" title="Reset to solved (Delete)" aria-label="Reset to solved"><svg><use href="#i-reset"/></svg></button>
+    <button class="btn btn-secondary" id="btn-solve">Solve</button>
+    <button class="btn btn-primary" id="btn-scramble">Scramble <kbd>Enter</kbd></button>
+  </div>
+</main>
+
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+
+<section class="panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+  <div class="panel-head">
+    <span class="grip" aria-hidden="true"></span>
+    <h2 id="sheet-title">Scramble type</h2>
+    <button class="ibtn" data-close="sheet" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="panel-body">
+    <div id="sheet-body"></div>
+    <section class="group">
+      <h3>Settings</h3>
+      <label class="ctl" id="ctl-length">
+        <span class="ctl-row"><span class="ctl-label">Length</span><output id="length-out">Auto</output></span>
+        <input type="range" id="length" min="0" max="10" step="1" value="0" aria-label="Scramble length">
+      </label>
+      <label class="ctl" id="ctl-speed">
+        <span class="ctl-row"><span class="ctl-label">Turn speed</span><output id="speed-out">6 turns/s</output></span>
+        <input type="range" id="speed" min="0" max="18" step="1" value="10" aria-label="Turn speed">
+      </label>
+    </section>
   </div>
 </section>
 
-<footer class="dock glass" id="dock">
-  <button class="mode-btn" id="btn-mode" aria-haspopup="dialog" aria-controls="sheet" title="Scramble type (O)">
-    <span class="mode-iso" id="mode-iso"></span>
-    <span class="mode-text"><span class="mode-name" id="mode-name">Random state</span><span class="mode-sub" id="mode-sub">Scrambles</span></span>
-    <svg class="chev"><use href="#i-chev"/></svg>
-  </button>
-  <span class="sep"></span>
-  <label class="ctl" id="ctl-speed">
-    <span class="ctl-row"><span class="ctl-label">Speed</span><output id="speed-out">6 turns/s</output></span>
-    <input type="range" id="speed" min="0" max="18" step="1" value="10" aria-label="Turn speed">
-  </label>
-  <label class="ctl" id="ctl-length">
-    <span class="ctl-row"><span class="ctl-label">Length</span><output id="length-out">Auto</output></span>
-    <input type="range" id="length" min="0" max="10" step="1" value="0" aria-label="Scramble length">
-  </label>
-  <span class="sep"></span>
-  <button class="btn primary" id="btn-scramble">Scramble <kbd>↵</kbd></button>
-  <button class="btn ghost" id="btn-solve">Solve</button>
-  <button class="icon-btn square" id="btn-reset" title="Reset to solved (Delete)" aria-label="Reset to solved"><svg><use href="#i-reset"/></svg></button>
-</footer>
-
-<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-title">
-  <div class="sheet-head">
-    <h2 id="sheet-title">Choose a scramble</h2>
-    <button class="icon-btn" data-close="sheet" aria-label="Close"><svg><use href="#i-close"/></svg></button>
-  </div>
-  <div class="sheet-body" id="sheet-body"></div>
-</div>
-
-<aside class="drawer" id="drawer" aria-labelledby="drawer-title">
-  <div class="drawer-head">
+<section class="panel" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1">
+  <div class="panel-head">
+    <span class="grip" aria-hidden="true"></span>
     <h2 id="drawer-title">History</h2>
-    <button class="icon-btn" data-close="drawer" aria-label="Close history"><svg><use href="#i-close"/></svg></button>
+    <button class="ibtn" data-close="drawer" aria-label="Close history"><svg><use href="#i-close"/></svg></button>
   </div>
-  <div class="drawer-controls">
+  <div class="panel-tools">
     <div class="seg" role="tablist" aria-label="Filter history">
       <button role="tab" class="seg-btn is-on" data-filter="all" aria-selected="true">All</button>
       <button role="tab" class="seg-btn" data-filter="fav" aria-selected="false">Starred</button>
     </div>
     <button class="text-btn" id="btn-clear-history">Clear unstarred</button>
   </div>
-  <div class="drawer-list" id="history-list"></div>
-</aside>
+  <div class="panel-body" id="history-list"></div>
+</section>
 
-<div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
-  <div class="modal-card">
-    <div class="sheet-head">
-      <h2 id="help-title">Keys and gestures</h2>
-      <button class="icon-btn" data-close="help" aria-label="Close"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="help-grid">
-      <section>
-        <h3>Turning</h3>
-        <dl>
-          <div class="kb"><dt><kbd>R</kbd><kbd>L</kbd><kbd>U</kbd><kbd>D</kbd><kbd>F</kbd><kbd>B</kbd></dt><dd>Turn a face clockwise</dd></div>
-          <div class="kb"><dt><kbd>Shift</kbd> + letter</dt><dd>Turn it counter-clockwise</dd></div>
-          <div class="kb"><dt><kbd>M</kbd><kbd>E</kbd><kbd>S</kbd></dt><dd>Turn a middle slice</dd></div>
-          <div class="kb"><dt><kbd>X</kbd><kbd>Y</kbd><kbd>Z</kbd></dt><dd>Rotate the whole cube</dd></div>
-          <div><dt>Tap the resting cube</dt><dd>It springs up off the desk</dd></div>
-          <div><dt>Drag a face</dt><dd>Turn that layer by hand</dd></div>
-          <div><dt>Drag the background</dt><dd>Look around the cube</dd></div>
-          <div class="kb"><dt>Double-click background, <kbd>0</kbd></dt><dd>Return to the front view</dd></div>
-        </dl>
-      </section>
-      <section class="kb-only">
-        <h3>Scrambling</h3>
-        <dl>
-          <div class="kb"><dt><kbd>Enter</kbd> or <kbd>N</kbd></dt><dd>New scramble</dd></div>
-          <div class="kb"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Step through the sequence</dd></div>
-          <div class="kb"><dt><kbd>P</kbd></dt><dd>Play or pause</dd></div>
-          <div class="kb"><dt><kbd>Esc</kbd></dt><dd>Finish the current sequence instantly</dd></div>
-          <div class="kb"><dt><kbd>Backspace</kbd></dt><dd>Undo last turn</dd></div>
-          <div class="kb"><dt><kbd>Delete</kbd></dt><dd>Reset to solved</dd></div>
-          <div class="kb"><dt><kbd>C</kbd></dt><dd>Copy the scramble</dd></div>
-          <div class="kb"><dt><kbd>O</kbd></dt><dd>Choose a scramble type</dd></div>
-        </dl>
-      </section>
-      <section class="kb-only">
-        <h3>Everything else</h3>
-        <dl>
-          <div class="kb"><dt>Hold <kbd>Space</kbd></dt><dd>Arm the timer; let go to start, any key stops it</dd></div>
-          <div class="kb"><dt><kbd>H</kbd></dt><dd>History</dd></div>
-          <div class="kb"><dt><kbd>T</kbd></dt><dd>Light or dark</dd></div>
-          <div class="kb"><dt><kbd>A</kbd></dt><dd>Sound effects on or off</dd></div>
-          <div class="kb"><dt><kbd>K</kbd></dt><dd>Background music on or off</dd></div>
-          <div class="kb"><dt><kbd>G</kbd></dt><dd>Next scene: the desk, a wallpaper or one of your pictures</dd></div>
-          <div class="kb"><dt><kbd>W</kbd></dt><dd>Wake the cube, or let it rest on the desk</dd></div>
-          <div class="kb"><dt><kbd>V</kbd></dt><dd>Hide everything but the cube</dd></div>
-        </dl>
-      </section>
-      <section class="touch-only">
-        <h3>Touch</h3>
-        <dl>
-          <div><dt>Tap a move in the sequence</dt><dd>Jump the cube to that point</dd></div>
-          <div><dt>Hold the timer's digits</dt><dd>Let go to start the timer</dd></div>
-          <div><dt>The picture icon, top right</dt><dd>Scenes, your own pictures, the cube and sound</dd></div>
-          <div><dt>The key icon, top right</dt><dd>Share a scramble with a friend</dd></div>
-        </dl>
-      </section>
-    </div>
+<section class="panel" id="scene-pop" role="dialog" aria-modal="true" aria-labelledby="scene-title" tabindex="-1">
+  <div class="panel-head">
+    <span class="grip" aria-hidden="true"></span>
+    <h2 id="scene-title">Settings</h2>
+    <button class="ibtn" data-close="scene-pop" aria-label="Close settings"><svg><use href="#i-close"/></svg></button>
   </div>
-</div>
+  <div class="panel-body">
+    <section class="group">
+      <h3>Scene</h3>
+      <div class="scene-grid">
+        <button class="scene-opt" data-scene="desk"><span class="thumb thumb-desk"></span><span class="scene-name">Desk by the window</span><span class="scene-note">3D room</span></button>
+        <button class="scene-opt" data-scene="sunset"><span class="thumb" id="thumb-sunset"></span><span class="scene-name">Sunset desk</span><span class="scene-note">Wallpaper</span></button>
+        <button class="scene-opt" data-scene="zen"><span class="thumb" id="thumb-zen"></span><span class="scene-name">Zen terrace</span><span class="scene-note">Wallpaper</span></button>
+      </div>
+      <h4>Your pictures</h4>
+      <p class="note">Pictures you add stay in this browser.</p>
+      <div class="bg-gallery" id="bg-gallery"></div>
+      <label class="row"><span>Open with this scene</span><input type="checkbox" class="switch" id="def-scene"></label>
+    </section>
+    <section class="group">
+      <h3>Cube</h3>
+      <div class="finish-row">
+        <button class="finish-opt" data-finish="plastic"><span class="fthumb fthumb-plastic"></span><span>Plastic</span></button>
+        <button class="finish-opt" data-finish="wood"><span class="fthumb" id="fthumb-wood"></span><span>Wood</span></button>
+      </div>
+      <label class="row"><span>Open with this cube</span><input type="checkbox" class="switch" id="def-finish"></label>
+    </section>
+    <section class="group">
+      <h3>Sound</h3>
+      <label class="row"><span>Sound effects</span><input type="checkbox" class="switch" id="btn-sound"></label>
+      <label class="ctl">
+        <span class="ctl-row"><span class="ctl-label">Effects volume</span><output id="sfx-vol-out">100%</output></span>
+        <input type="range" id="sfx-vol" min="0" max="100" step="1" value="100" aria-label="Sound effects volume">
+      </label>
+      <h4>Music</h4>
+      <div class="chips" id="snd-tracks" role="radiogroup" aria-label="Music">
+        <button class="chip snd-chip" data-track="off" role="radio">Off</button>
+        <button class="chip snd-chip" data-track="coffee" role="radio">Coffee shop</button>
+        <button class="chip snd-chip" data-track="milano" role="radio">Café Milano</button>
+        <button class="chip snd-chip" data-track="paris" role="radio">Café de Paris</button>
+        <button class="chip snd-chip" data-track="night" role="radio">Late night</button>
+      </div>
+      <label class="row"><span>Rain outside</span><input type="checkbox" class="switch" id="snd-rain"></label>
+      <label class="ctl">
+        <span class="ctl-row"><span class="ctl-label">Music and rain volume</span><output id="music-vol-out">80%</output></span>
+        <input type="range" id="music-vol" min="0" max="100" step="1" value="80" aria-label="Music and rain volume">
+      </label>
+    </section>
+    <section class="group">
+      <h3>Appearance</h3>
+      <div class="seg seg-wide" id="theme-seg" role="radiogroup" aria-label="Appearance">
+        <button class="seg-btn" data-theme-opt="light" role="radio">Day</button>
+        <button class="seg-btn" data-theme-opt="dark" role="radio">Night</button>
+      </div>
+    </section>
+    <section class="group">
+      <button class="row row-btn" id="btn-help"><span>Keys and gestures</span><kbd class="kb-only">?</kbd></button>
+      <p class="note credit">Built by Shreyas Naik.</p>
+    </section>
+  </div>
+</section>
+
+<section class="panel" id="key-pop" role="dialog" aria-modal="true" aria-labelledby="key-title" tabindex="-1">
+  <div class="panel-head">
+    <span class="grip" aria-hidden="true"></span>
+    <h2 id="key-title">Share this scramble</h2>
+    <button class="ibtn" data-close="key-pop" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="panel-body">
+    <section class="group">
+      <div class="key-now" id="key-now">No key</div>
+      <p class="note" id="key-hint">Send the key to a friend. The same key builds the same scramble on any device, even offline.</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btn-copy-key"><svg><use href="#i-copy"/></svg>Copy key</button>
+        <button class="btn btn-secondary" id="btn-share-link"><svg><use href="#i-link"/></svg>Copy link</button>
+      </div>
+    </section>
+    <section class="group">
+      <h3>Join a friend</h3>
+      <div class="key-load">
+        <input id="key-input" maxlength="6" placeholder="Their key" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="A friend's scramble key">
+        <button class="btn btn-primary" id="btn-key-load">Load</button>
+      </div>
+    </section>
+    <section class="group">
+      <h3>Times on this key</h3>
+      <div class="key-scores" id="key-scores"></div>
+      <button class="text-btn" id="btn-copy-result" hidden>Copy my result</button>
+    </section>
+  </div>
+</section>
+
+<section class="panel" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
+  <div class="panel-head">
+    <span class="grip" aria-hidden="true"></span>
+    <h2 id="help-title">Keys and gestures</h2>
+    <button class="ibtn" data-close="help" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="panel-body help">
+    <section class="group">
+      <h3>Touch and mouse</h3>
+      <dl>
+        <div><dt>Tap the resting cube</dt><dd>It springs up off the desk</dd></div>
+        <div><dt>Drag a face</dt><dd>Turn that layer</dd></div>
+        <div><dt>Drag the background</dt><dd>Look around the cube</dd></div>
+        <div><dt>Tap a move in the sequence</dt><dd>Jump the cube to that point</dd></div>
+        <div><dt>Hold the timer digits</dt><dd>Let go to start; tap anywhere to stop</dd></div>
+        <div><dt>The key button</dt><dd>Share a scramble with a friend</dd></div>
+      </dl>
+    </section>
+    <section class="group kb-only">
+      <h3>Turning</h3>
+      <dl>
+        <div><dt><kbd>R</kbd> <kbd>L</kbd> <kbd>U</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>B</kbd></dt><dd>Turn a face clockwise</dd></div>
+        <div><dt><kbd>Shift</kbd> and a letter</dt><dd>Turn it counter-clockwise</dd></div>
+        <div><dt><kbd>M</kbd> <kbd>E</kbd> <kbd>S</kbd></dt><dd>Turn a middle slice</dd></div>
+        <div><dt><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></dt><dd>Rotate the whole cube</dd></div>
+        <div><dt><kbd>0</kbd> or double-click</dt><dd>Return to the front view</dd></div>
+      </dl>
+    </section>
+    <section class="group kb-only">
+      <h3>Scrambling</h3>
+      <dl>
+        <div><dt><kbd>Enter</kbd> or <kbd>N</kbd></dt><dd>New scramble</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Step through the sequence</dd></div>
+        <div><dt><kbd>P</kbd></dt><dd>Play or pause</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Finish the sequence instantly</dd></div>
+        <div><dt><kbd>Backspace</kbd></dt><dd>Undo the last turn</dd></div>
+        <div><dt><kbd>Delete</kbd></dt><dd>Reset to solved</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd>Copy the scramble</dd></div>
+        <div><dt><kbd>O</kbd></dt><dd>Choose a scramble type</dd></div>
+      </dl>
+    </section>
+    <section class="group kb-only">
+      <h3>Everything else</h3>
+      <dl>
+        <div><dt>Hold <kbd>Space</kbd></dt><dd>Arm the timer; let go to start, any key stops it</dd></div>
+        <div><dt><kbd>H</kbd></dt><dd>History</dd></div>
+        <div><dt><kbd>T</kbd></dt><dd>Day or night</dd></div>
+        <div><dt><kbd>A</kbd></dt><dd>Sound effects on or off</dd></div>
+        <div><dt><kbd>K</kbd></dt><dd>Music on or off</dd></div>
+        <div><dt><kbd>G</kbd></dt><dd>Next scene</dd></div>
+        <div><dt><kbd>W</kbd></dt><dd>Pick the cube up, or set it down</dd></div>
+        <div><dt><kbd>V</kbd></dt><dd>Hide everything but the cube</dd></div>
+      </dl>
+    </section>
+  </div>
+</section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="zen-hint" id="zen-hint">Press V to bring the controls back</div>

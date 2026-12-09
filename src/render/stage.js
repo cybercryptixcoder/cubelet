@@ -77,17 +77,20 @@ export class Stage {
     // Narrow screens widen the lens so the cube and a little of the room stay in frame.
     const dist = pose.pos.distanceTo(pose.look);
     let tanHalf = Math.max(Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)), 4.6 / (dist * aspect));
-    // Phones: also make sure the cube fits the free band between the top chrome and the controls.
+    // Phones: also make sure the cube fits the free area between the top bar and the controls (and, on a
+    // phone held sideways, to the left of the controls).
     const sf = this.safeNow || this.safe;
     if (sf && sf.bias === 1) {
       const band = this.layout.h - sf.top - sf.bottom;
-      if (band > 60) tanHalf = Math.max(tanHalf, (4.8 * this.layout.h) / (2 * dist * 0.86 * band));
+      if (band > 60) tanHalf = Math.max(tanHalf, (5.5 * this.layout.h) / (2 * dist * 0.86 * band));
+      const across = this.layout.w - (sf.left || 0) - (sf.right || 0);
+      if (across > 60 && across < this.layout.w) tanHalf = Math.max(tanHalf, (5.5 * this.layout.h) / (2 * dist * 0.86 * across));
     }
     return THREE.MathUtils.radToDeg(2 * Math.atan(tanHalf));
   }
 
-  // safe: { top, bottom } pixels taken by the interface, and bias, how strongly to centre the cube in
-  // the space left between them (1 on phones).
+  // safe: { top, bottom, left, right } pixels taken by the interface, and bias, how strongly to centre
+  // the cube in the space left between them (1 on phones).
   resize(w, h, safe = this.safe) {
     this.safe = safe;
     if (!this.safeNow) this.safeNow = { ...safe };
@@ -122,7 +125,8 @@ export class Stage {
     // Shift the frame so the cube sits in the space between the top chrome and the toolbar.
     const sf = this.safeNow || this.safe;
     const offsetY = ((sf.bottom - sf.top) / 2) * (sf.bias ?? 0.55);
-    cam.setViewOffset(w, h, 0, offsetY, w, h);
+    const offsetX = (((sf.right || 0) - (sf.left || 0)) / 2) * (sf.bias ?? 0.55);
+    cam.setViewOffset(w, h, offsetX, offsetY, w, h);
     cam.updateProjectionMatrix();
     const c = this.project(this.float.getWorldPosition(new V3()));
     this.layout.cx = c.x;
@@ -177,16 +181,23 @@ export class Stage {
     const U = this.bgMesh.material.uniforms;
     U.uScale.value.set(sx, sy);
     U.uOffset.value.set(ox, oy);
-    const tx = Math.min(w * 0.8, Math.max(w * 0.2, ((wp.u - ox) / sx) * w));
+    const sfw = this.safeNow || this.safe;
+    const freeL = sfw.left || 0,
+      freeR = w - (sfw.right || 0);
+    let tx = Math.min(w * 0.8, Math.max(w * 0.2, ((wp.u - ox) / sx) * w));
     let ty = Math.min(h * 0.72, Math.max(h * 0.28, (1 - (1 - wp.v - oy) / sy) * h));
     let px = Math.min((h / sy) * wp.size, Math.min(w, h) * 0.62);
     // Keep the cube inside the free band (on phones the controls take a large share of the screen).
     const sf = this.safeNow || this.safe,
       band = h - sf.top - sf.bottom;
-    const phone = w <= 720 || h <= 500;
+    const phone = w < 760 || h < 600;
     const extent = phone ? 5.0 : 4.3; // the tilted cube's on-screen height, in cube units
     if (band > 0) px = Math.min(px, band * (phone ? 0.7 : 0.8));
     if (band > 0 && phone) ty = Math.min(h - sf.bottom - px * 0.62, Math.max(sf.top + px * 0.6, ty));
+    if (freeR - freeL < w) {
+      px = Math.min(px, (freeR - freeL) * 0.7);
+      tx = (freeL + freeR) / 2;
+    }
     const fov = 30,
       tanHalf = Math.tan(THREE.MathUtils.degToRad(fov / 2));
     const d = (extent * h) / (2 * tanHalf * px);
@@ -246,7 +257,8 @@ export class Stage {
     }
     this.shake *= Math.exp(-dt * 10);
     if (this.safeNow) {
-      for (const k of ['top', 'bottom']) this.safeNow[k] += (this.safe[k] - this.safeNow[k]) * Math.min(1, dt * 6);
+      for (const k of ['top', 'bottom', 'left', 'right'])
+        this.safeNow[k] = (this.safeNow[k] || 0) + ((this.safe[k] || 0) - (this.safeNow[k] || 0)) * Math.min(1, dt * 6);
       this.safeNow.bias = this.safe.bias;
     }
     for (const hook of this.frameHooks) hook(dt, this.time);
